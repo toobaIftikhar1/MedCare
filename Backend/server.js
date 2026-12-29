@@ -17,6 +17,8 @@ app.use(express.json());
 
 app.use('/api/care', require('./routes/careTeam'));
 app.use('/api/alerts', require('./routes/alerts'));
+app.use('/api', require('./routes/reminders'));
+require('./missedDoses').startMissedDoseJob();
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'MedCare API is running smoothly' });
