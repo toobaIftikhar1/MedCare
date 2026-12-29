@@ -18,16 +18,13 @@ const isOpen = (dose) => dose.status === 'Pending' || dose.status === 'Delayed';
 // Set one phone notification for every open dose that is still in the future
 async function scheduleReminders(doses) {
   await Notifications.requestPermissionsAsync();
-  await Notifications.setNotificationChannelAsync('default', {
-    name: 'Reminders', importance: Notifications.AndroidImportance.HIGH,
-  });
   await Notifications.cancelAllScheduledNotificationsAsync();
 
   for (const dose of doses) {
     if (isOpen(dose) && doseTime(dose) > new Date()) {
       await Notifications.scheduleNotificationAsync({
         content: { title: 'Time for your medicine', body: `${dose.medicine_name} (${dose.dosage})` },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: doseTime(dose), channelId: 'default' },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: doseTime(dose) },
       });
     }
   }

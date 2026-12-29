@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { API_URL } from '../config';
 import { getToken } from '../tokenStorage';
 
@@ -48,6 +48,41 @@ export default function MyMedicinesScreen({ route, navigation }) {
     navigation.navigate('EditMedicine', { user, medicine });
   };
 
+  const confirmDeleteMedicine = (medicine) => {
+    Alert.alert(
+      'Delete medicine?',
+      `Are you sure you want to delete ${medicine.medicine_name}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => deleteMedicine(medicine),
+        },
+      ]
+    );
+  };
+
+  const deleteMedicine = async (medicine) => {
+    try {
+      const token = await getToken();
+      const response = await fetch(`${API_URL}/api/medicines/${medicine.medicine_id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        Alert.alert('Could not delete medicine', data.error || 'Please try again.');
+        return;
+      }
+
+      await getMedicines();
+    } catch (err) {
+      Alert.alert('Could not delete medicine', 'Could not reach the server.');
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>My Medicines</Text>
@@ -82,6 +117,12 @@ export default function MyMedicinesScreen({ route, navigation }) {
             >
               <Text style={styles.editButtonText}>Edit</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={() => confirmDeleteMedicine(medicine)}
+            >
+              <Text style={styles.deleteButtonText}>Delete</Text>
+            </TouchableOpacity>
           </View>
         ))
       )}
@@ -101,4 +142,6 @@ const styles = StyleSheet.create({
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   editButton: { borderWidth: 1, borderColor: '#1F6F78', borderRadius: 10, paddingVertical: 8, alignItems: 'center', marginTop: 12 },
   editButtonText: { color: '#1F6F78', fontSize: 16, fontWeight: '600' },
+  deleteButton: { borderWidth: 1, borderColor: '#B23A48', borderRadius: 10, paddingVertical: 8, alignItems: 'center', marginTop: 8 },
+  deleteButtonText: { color: '#B23A48', fontSize: 16, fontWeight: '600' },
 });
