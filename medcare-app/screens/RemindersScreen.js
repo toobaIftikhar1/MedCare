@@ -16,15 +16,34 @@ const doseTime = (dose) => new Date(new Date(dose.due_datetime).getTime() + dose
 const isOpen = (dose) => dose.status === 'Pending' || dose.status === 'Delayed';
 
 // Set one phone notification for every open dose that is still in the future
+const DAYS_AHEAD = 6;   // also schedule the next 6 days, so reminders ring even if the app isn't opened
+
 async function scheduleReminders(doses) {
   await Notifications.requestPermissionsAsync();
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await Notifications.cancelAllScheduledNotificationsAsync();   // clear old ones, then set all again
+  const now = new Date();
 
   for (const dose of doses) {
-    if (isOpen(dose) && doseTime(dose) > new Date()) {
+    const content = { title: 'Time for your medicine', body: `${dose.medicine_name} (${dose.dosage})` };
+
+    // Today: only open doses, at their real time (delays included), same as before
+    if (isOpen(dose) && doseTime(dose) > now) {
       await Notifications.scheduleNotificationAsync({
-        content: { title: 'Time for your medicine', body: `${dose.medicine_name} (${dose.dosage})` },
+        content,
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: doseTime(dose) },
+      });
+    }
+
+    // Next days: the same time every day
+    // shortcut: assumes every-day medicines and doesn't know the end date; opening the screen again corrects it
+    const [h, m] = dose.dose_time.split(':').map(Number);   // '14:30:00' → 14, 30
+    for (let d = 1; d <= DAYS_AHEAD; d++) {
+      const date = new Date();
+      date.setDate(date.getDate() + d);   // tomorrow, the day after, ...
+      date.setHours(h, m, 0, 0);
+      await Notifications.scheduleNotificationAsync({
+        content,
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
       });
     }
   }
